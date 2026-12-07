@@ -140,7 +140,9 @@ export default function RegistrationForm() {
       if (insertError) throw insertError;
   
       // 4. Registration successful
-      alert("Registration successful! 🎉");
+      alert(
+        "🎉 Registration Complete!\n\nYour registration for MPL4 Auction has been successfully submitted.\n\nStay tuned for further updates. Best of luck! 🏏"
+      );
   
       // Reset form
       setName("");
