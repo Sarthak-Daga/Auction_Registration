@@ -54,96 +54,93 @@ export default function RegistrationForm() {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-  
+
     if (!paymentMethod) {
       alert("Please select a payment method.");
       return;
     }
-  
+
     if (paymentMethod === "upi" && !paymentScreenshot) {
       alert("Please upload your UPI payment screenshot.");
       return;
     }
-  
+
     if (!confirmedPhoto) {
       alert("Please select and confirm your player photograph.");
       return;
     }
-  
+
     if (isSubmitting) return;
-  
+
     const supabase = createClient();
     setIsSubmitting(true);
-  
+
     let uploadedPhotoPath: string | null = null;
     let uploadedScreenshotPath: string | null = null;
-  
+
     try {
       const formattedName = name
         .trim()
         .replace(/\s+/g, " ")
         .toLowerCase()
         .replace(/\b\w/g, (char) => char.toUpperCase());
-  
-      const finalSize =
-        tshirtSize === "Other" ? customSize.trim() : tshirtSize;
-  
+
+      const finalSize = tshirtSize === "Other" ? customSize.trim() : tshirtSize;
+
       if (!finalSize) {
         throw new Error("Please enter your T-shirt size.");
       }
-  
+
       // 1. Upload player photograph
       const filePath = `${crypto.randomUUID()}.jpg`;
-  
+
       const { error: uploadError } = await supabase.storage
         .from("player-photos")
         .upload(filePath, confirmedPhoto, {
           contentType: "image/jpeg",
           upsert: false,
         });
-  
+
       if (uploadError) throw uploadError;
-  
+
       uploadedPhotoPath = filePath;
-  
+
       // 2. Upload payment screenshot (only for UPI)
       if (paymentMethod === "upi" && paymentScreenshot) {
         const extension = paymentScreenshot.name.split(".").pop() || "jpg";
         const screenshotPath = `payments/${crypto.randomUUID()}.${extension}`;
-  
+
         const { error: screenshotError } = await supabase.storage
           .from("payment-screenshots")
           .upload(screenshotPath, paymentScreenshot, {
             contentType: paymentScreenshot.type,
             upsert: false,
           });
-  
+
         if (screenshotError) throw screenshotError;
-  
+
         uploadedScreenshotPath = screenshotPath;
       }
-  
+
       // 3. Insert player details into database
-      const { error: insertError } = await supabase
-        .from("players")
-        .insert({
-          name: formattedName,
-          phone: phone,
-          role: role,
-          age: Number(age),
-          tshirt_size: finalSize,
-          photo_path: filePath,
-          payment_method: paymentMethod,
-          payment_screenshot_path: uploadedScreenshotPath,
-        });
-  
+      const { error: insertError } = await supabase.from("players").insert({
+        name: formattedName,
+        phone: phone,
+        role: role,
+        age: Number(age),
+        tshirt_size: finalSize,
+        photo_path: filePath,
+        payment_method: paymentMethod,
+        payment_screenshot_path: uploadedScreenshotPath,
+      });
+
       if (insertError) throw insertError;
-  
+
       // 4. Registration successful
       alert(
-        "🎉 Registration Complete!\n\nYour registration for MPL4 Auction has been successfully submitted.\n\nStay tuned for further updates. Best of luck! 🏏"
+        "🎉 Registration Complete!\n\nYour registration for MPL4 Auction has been successfully submitted.\n\nStay tuned for further updates. Best of luck! 🏏",
       );
-  
+
       // Reset form
       setName("");
       setPhone("");
@@ -154,47 +151,45 @@ export default function RegistrationForm() {
       setConfirmedPhoto(null);
       setPaymentMethod("");
       setPaymentScreenshot(null);
-  
+
       if (photoPreview) {
         URL.revokeObjectURL(photoPreview);
       }
-  
+
       setPhotoPreview(null);
-  
     } catch (error) {
       console.error("Registration error:", error);
-  
+
       // 5. Clean up uploaded files if registration failed
       if (uploadedScreenshotPath) {
         const { error: cleanupError } = await supabase.storage
           .from("payment-screenshots")
           .remove([uploadedScreenshotPath]);
-  
+
         if (cleanupError) {
           console.error("Screenshot cleanup failed:", cleanupError);
         }
       }
-  
+
       if (uploadedPhotoPath) {
         const { error: cleanupError } = await supabase.storage
           .from("player-photos")
           .remove([uploadedPhotoPath]);
-  
+
         if (cleanupError) {
           console.error("Photo cleanup failed:", cleanupError);
         }
       }
-  
+
       const message =
         error instanceof Error ? error.message : "Something went wrong.";
-  
+
       alert(`Registration failed: ${message}`);
-  
     } finally {
       setIsSubmitting(false);
     }
   };
-  
+
   return (
     <main className="min-h-screen bg-[#101310] text-white flex items-center justify-center p-5">
       <form
@@ -420,7 +415,7 @@ export default function RegistrationForm() {
             <div className="rounded-xl border border-gray-700 bg-[#151a16] p-4 space-y-4">
               <div className="text-center">
                 <h3 className="font-semibold text-white text-lg">
-                  Scan & Pay ₹1,500
+                  Scan & Pay ₹700
                 </h3>
                 <p className="text-xs text-gray-400 mt-1">
                   Scan this QR code using any UPI application.
